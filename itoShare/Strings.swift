@@ -48,6 +48,15 @@ struct Strings {
         static let tabTitle = "File nhận"
         static let empty = "Chưa có file nào"
         static let from = "Từ: %@"
+        static let select = "Chọn"
+        static let cancel = "Hủy"
+        static let delete = "Xóa"
+        static let deleteAll = "Xóa tất cả"
+        static let deleteSelected = "Xóa đã chọn"
+        static let deleteConfirmTitle = "Xác nhận xóa"
+        static let deleteAllConfirmMessage = "Bạn có chắc chắn muốn xóa tất cả %d file đã nhận không?"
+        static let deleteSelectedConfirmMessage = "Bạn có chắc chắn muốn xóa %d file đã chọn không?"
+        static let selectedFiles = "Đã chọn %d file"
     }
     
     // MARK: - Helper Methods

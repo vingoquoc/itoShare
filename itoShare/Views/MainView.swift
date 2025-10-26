@@ -50,12 +50,23 @@ struct MainView: View {
                         .tag(0)
                         
                         // Tab 2: File đã nhận
-                        ReceivedFilesView(receivedFiles: multipeerManager.receivedFiles)
+                        ReceivedFilesView(receivedFiles: multipeerManager.receivedFiles, multipeerManager: multipeerManager)
                             .tabItem {
                                 Label("File nhận", systemImage: "tray.and.arrow.down.fill")
                             }
                             .badge(multipeerManager.receivedFiles.count)
                             .tag(1)
+                        
+//                        NavigationView {
+//                            ReceivedFilesView(receivedFiles: multipeerManager.receivedFiles, multipeerManager: multipeerManager)
+//                                .navigationTitle("File nhận")
+//                                .navigationBarTitleDisplayMode(.inline)
+//                        }
+//                        .tabItem {
+//                            Label("File nhận", systemImage: "tray.and.arrow.down.fill")
+//                        }
+//                        .badge(multipeerManager.receivedFiles.count)
+//                        .tag(1)
                     }
                     
                     // Nút chọn file để gửi
@@ -303,6 +314,13 @@ struct PeerRowView: View {
 // MARK: - Received Files View
 struct ReceivedFilesView: View {
     let receivedFiles: [ReceivedFile]
+    @ObservedObject var multipeerManager: MultipeerManager
+    
+    // MARK: - Selection Mode (DISABLED)
+    // @State private var isSelectionMode = false
+    // @State private var selectedFiles: Set<UUID> = []
+    // @State private var showDeleteAlert = false
+    // @State private var deleteAction: (() -> Void)?
     
     @Environment(\.horizontalSizeClass) var horizontalSizeClass
     
@@ -310,34 +328,207 @@ struct ReceivedFilesView: View {
         horizontalSizeClass == .regular
     }
     
+    private var sortedReceivedFiles: [ReceivedFile] {
+        receivedFiles.sorted(by: { $0.fileItem.receivedDate > $1.fileItem.receivedDate })
+    }
+    
     var body: some View {
         List {
-            if receivedFiles.isEmpty {
-                VStack(spacing: isIPad ? 24 : 16) {
-                    Image(systemName: "tray")
-                        .font(.system(size: isIPad ? 80 : 60))
-                        .foregroundColor(.gray)
-                    Text(Strings.ReceivedFiles.empty)
-                        .font(isIPad ? .title3 : .headline)
-                        .foregroundColor(.gray)
+                if receivedFiles.isEmpty {
+                    VStack(spacing: isIPad ? 24 : 16) {
+                        Image(systemName: "tray")
+                            .font(.system(size: isIPad ? 80 : 60))
+                            .foregroundColor(.gray)
+                        Text(Strings.ReceivedFiles.empty)
+                            .font(isIPad ? .title3 : .headline)
+                            .foregroundColor(.gray)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(isIPad ? 40 : 20)
+                    .listRowBackground(Color.clear)
+                } else {
+                    // MARK: - Selection Mode Banner (DISABLED)
+                    /*
+                    // Hiển thị thông báo selection mode
+                    if isSelectionMode {
+                        VStack(spacing: 4) {
+                            HStack {
+                                Image(systemName: "checkmark.circle")
+                                    .foregroundColor(.blue)
+                                Text("Chế độ chọn file")
+                                    .font(.subheadline)
+                                    .fontWeight(.medium)
+                                    .foregroundColor(.blue)
+                                Spacer()
+                            }
+                            
+                            if !selectedFiles.isEmpty {
+                                HStack {
+                                    Text(Strings.format(Strings.ReceivedFiles.selectedFiles, selectedFiles.count))
+                                        .font(.caption)
+                                        .foregroundColor(.secondary)
+                                    Spacer()
+                                }
+                            } else {
+                                HStack {
+                                    Text("Chọn các file bạn muốn xóa")
+                                        .font(.caption)
+                                        .foregroundColor(.secondary)
+                                    Spacer()
+                                }
+                            }
+                        }
+                        .padding(.horizontal)
+                        .padding(.vertical, 8)
+                        .background(Color.blue.opacity(0.05))
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets())
+                    }
+                    */
+                    
+                    // Danh sách file
+                    ForEach(sortedReceivedFiles) { receivedFile in
+                        ReceivedFileRowView(
+                            receivedFile: receivedFile,
+                            isSelectionMode: false, // isSelectionMode,
+                            isSelected: false, // selectedFiles.contains(receivedFile.id),
+                            multipeerManager: multipeerManager,
+                            onSelectionChanged: { _ in } // Selection disabled
+                            /*
+                            onSelectionChanged: { isSelected in
+                                if isSelected {
+                                    selectedFiles.insert(receivedFile.id)
+                                } else {
+                                    selectedFiles.remove(receivedFile.id)
+                                }
+                            }
+                            */
+                        )
+                        // MARK: - Swipe to Delete (Individual File Only)
+                        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                            Button(role: .destructive) {
+                                multipeerManager.deleteReceivedFiles([receivedFile])
+                            } label: {
+                                Label("Xóa", systemImage: "trash")
+                            }
+                        }
+                    }
                 }
-                .frame(maxWidth: .infinity)
-                .padding(isIPad ? 40 : 20)
-                .listRowBackground(Color.clear)
-            } else {
-                // Sắp xếp file mới nhất lên đầu
-                ForEach(receivedFiles.sorted(by: { $0.fileItem.receivedDate > $1.fileItem.receivedDate })) { receivedFile in
-                    ReceivedFileRowView(receivedFile: receivedFile)
+        }
+        .listStyle(.plain)
+        // MARK: - Toolbar with Selection/Delete Menu (DISABLED)
+        /*
+        .toolbar {
+            ToolbarItemGroup(placement: .navigationBarTrailing) {
+                if !receivedFiles.isEmpty {
+                    if isSelectionMode {
+                        // Nút Cancel và Delete trong selection mode
+                        Button(Strings.ReceivedFiles.cancel) {
+                            exitSelectionMode()
+                        }
+                        
+                        if !selectedFiles.isEmpty {
+                            Button(Strings.ReceivedFiles.deleteSelected) {
+                                showDeleteSelectedAlert()
+                            }
+                            .foregroundColor(.red)
+                        }
+                    } else {
+                        // Menu với các tùy chọn delete
+                        Menu {
+                            Button {
+                                enterSelectionMode()
+                            } label: {
+                                Label("Chọn file", systemImage: "checkmark.circle")
+                            }
+                            
+                            Divider()
+                            
+                            Button(role: .destructive) {
+                                showDeleteAllAlert()
+                            } label: {
+                                Label("Xóa tất cả", systemImage: "trash")
+                            }
+                        } label: {
+                            Image(systemName: "ellipsis.circle.fill")
+                                .font(.title2)
+                                .foregroundColor(.blue)
+                        }
+                    }
                 }
             }
         }
-        .listStyle(.plain)
+        */
+        // MARK: - Delete Alert (DISABLED)
+        /*
+        .alert(isPresented: $showDeleteAlert) {
+            Alert(
+                title: Text(Strings.ReceivedFiles.deleteConfirmTitle),
+                message: Text(getDeleteMessage()),
+                primaryButton: .destructive(Text(Strings.ReceivedFiles.delete)) {
+                    deleteAction?()
+                },
+                secondaryButton: .cancel()
+            )
+        }
+        */
+        // MARK: - Selection Mode onChange (DISABLED)
+        /*
+        .onChange(of: receivedFiles.count) { _ in
+            // Exit selection mode nếu không còn file nào
+            if receivedFiles.isEmpty {
+                exitSelectionMode()
+            }
+        }
+        */
     }
+    
+    // MARK: - Selection Mode Functions (DISABLED)
+    /*
+    private func enterSelectionMode() {
+        isSelectionMode = true
+        selectedFiles.removeAll()
+    }
+    
+    private func exitSelectionMode() {
+        isSelectionMode = false
+        selectedFiles.removeAll()
+    }
+    
+    private func showDeleteSelectedAlert() {
+        deleteAction = {
+            let filesToDelete = receivedFiles.filter { selectedFiles.contains($0.id) }
+            multipeerManager.deleteReceivedFiles(filesToDelete)
+            exitSelectionMode()
+        }
+        showDeleteAlert = true
+    }
+    
+    private func showDeleteAllAlert() {
+        deleteAction = {
+            multipeerManager.deleteAllReceivedFiles()
+        }
+        showDeleteAlert = true
+    }
+    
+    private func getDeleteMessage() -> String {
+        if selectedFiles.isEmpty {
+            return Strings.format(Strings.ReceivedFiles.deleteAllConfirmMessage, receivedFiles.count)
+        } else {
+            return Strings.format(Strings.ReceivedFiles.deleteSelectedConfirmMessage, selectedFiles.count)
+        }
+    }
+    */
 }
 
 // MARK: - Received File Row View
 struct ReceivedFileRowView: View {
     let receivedFile: ReceivedFile
+    let isSelectionMode: Bool
+    let isSelected: Bool
+    let multipeerManager: MultipeerManager
+    let onSelectionChanged: (Bool) -> Void
+    
     @State private var showShareSheet = false
     
     @Environment(\.horizontalSizeClass) var horizontalSizeClass
@@ -348,6 +539,18 @@ struct ReceivedFileRowView: View {
     
     var body: some View {
         HStack(spacing: isIPad ? 20 : 12) {
+            // Selection checkbox (chỉ hiển thị khi ở selection mode)
+            if isSelectionMode {
+                Button(action: {
+                    onSelectionChanged(!isSelected)
+                }) {
+                    Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                        .font(isIPad ? .title2 : .title3)
+                        .foregroundColor(isSelected ? .blue : .gray)
+                }
+                .buttonStyle(PlainButtonStyle())
+            }
+            
             // Icon
             ZStack {
                 RoundedRectangle(cornerRadius: isIPad ? 12 : 8)
@@ -386,17 +589,27 @@ struct ReceivedFileRowView: View {
             
             Spacer()
             
-            Button(action: {
-                showShareSheet = true
-            }) {
-                Image(systemName: "square.and.arrow.up")
-                    .font(isIPad ? .title2 : .body)
-                    .foregroundColor(.blue)
-                    .padding(isIPad ? 12 : 8)
+            // Share button (chỉ hiển thị khi không ở selection mode)
+            if !isSelectionMode {
+                Button(action: {
+                    showShareSheet = true
+                }) {
+                    Image(systemName: "square.and.arrow.up")
+                        .font(isIPad ? .title2 : .body)
+                        .foregroundColor(.blue)
+                        .padding(isIPad ? 8 : 6)
+                }
             }
         }
         .padding(.vertical, isIPad ? 12 : 8)
         .padding(.horizontal, isIPad ? 8 : 0)
+        .background(isSelectionMode && isSelected ? Color.blue.opacity(0.1) : Color.clear)
+        .onTapGesture {
+            if isSelectionMode {
+                onSelectionChanged(!isSelected)
+            }
+            // Khi không ở selection mode, không làm gì - chỉ có thể dùng icon để xóa
+        }
         .sheet(isPresented: $showShareSheet) {
             if let url = receivedFile.fileItem.url {
                 ShareSheet(items: [url])

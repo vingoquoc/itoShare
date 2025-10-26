@@ -267,6 +267,70 @@ class MultipeerManager: NSObject, ObservableObject {
         }
     }
     
+    // MARK: - File Deletion Methods
+    
+    /// Xóa một file đã nhận
+    func deleteReceivedFile(_ receivedFile: ReceivedFile) {
+        // Xóa file khỏi documents directory
+        if let url = receivedFile.fileItem.url {
+            do {
+                try FileManager.default.removeItem(at: url)
+                print("Đã xóa file: \(receivedFile.fileItem.name)")
+            } catch {
+                print("Lỗi khi xóa file \(receivedFile.fileItem.name): \(error.localizedDescription)")
+            }
+        }
+        
+        // Xóa khỏi array
+        receivedFiles.removeAll { $0.id == receivedFile.id }
+        
+        // Lưu lại metadata
+        saveReceivedFiles()
+    }
+    
+    /// Xóa nhiều file đã nhận
+    func deleteReceivedFiles(_ filesToDelete: [ReceivedFile]) {
+        for receivedFile in filesToDelete {
+            // Xóa file khỏi documents directory
+            if let url = receivedFile.fileItem.url {
+                do {
+                    try FileManager.default.removeItem(at: url)
+                    print("Đã xóa file: \(receivedFile.fileItem.name)")
+                } catch {
+                    print("Lỗi khi xóa file \(receivedFile.fileItem.name): \(error.localizedDescription)")
+                }
+            }
+        }
+        
+        // Xóa tất cả khỏi array
+        let idsToDelete = Set(filesToDelete.map { $0.id })
+        receivedFiles.removeAll { idsToDelete.contains($0.id) }
+        
+        // Lưu lại metadata
+        saveReceivedFiles()
+    }
+    
+    /// Xóa tất cả file đã nhận
+    func deleteAllReceivedFiles() {
+        // Xóa tất cả file khỏi documents directory
+        for receivedFile in receivedFiles {
+            if let url = receivedFile.fileItem.url {
+                do {
+                    try FileManager.default.removeItem(at: url)
+                    print("Đã xóa file: \(receivedFile.fileItem.name)")
+                } catch {
+                    print("Lỗi khi xóa file \(receivedFile.fileItem.name): \(error.localizedDescription)")
+                }
+            }
+        }
+        
+        // Xóa tất cả khỏi array
+        receivedFiles.removeAll()
+        
+        // Lưu lại metadata
+        saveReceivedFiles()
+    }
+    
     // Bắt đầu quảng bá và tìm kiếm
     func startSharing() {
         advertiser.startAdvertisingPeer()
