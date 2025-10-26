@@ -1,6 +1,6 @@
 //
 //  ContentView.swift
-//  vShare
+//  itoShare
 //
 //  Created by Quoc Vi on 24/10/25.
 //
