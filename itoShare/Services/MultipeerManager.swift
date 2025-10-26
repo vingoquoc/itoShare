@@ -193,6 +193,7 @@ class MultipeerManager: NSObject, ObservableObject {
                     "size": receivedFile.fileItem.size,
                     "type": receivedFile.fileItem.type,
                     "date": receivedFile.fileItem.date.timeIntervalSince1970,
+                    "receivedDate": receivedFile.fileItem.receivedDate.timeIntervalSince1970,
                     "fromPeer": receivedFile.fromPeer
                 ] as [String : Any]
             }
@@ -232,6 +233,9 @@ class MultipeerManager: NSObject, ObservableObject {
                     continue
                 }
                 
+                // Load receivedDate, nếu không có thì dùng date
+                let receivedDateInterval = item["receivedDate"] as? TimeInterval ?? dateInterval
+                
                 let fileURL = documentsPath.appendingPathComponent(name)
                 
                 // Kiểm tra xem file có tồn tại không
@@ -245,7 +249,8 @@ class MultipeerManager: NSObject, ObservableObject {
                     size: size,
                     type: type,
                     date: Date(timeIntervalSince1970: dateInterval),
-                    url: fileURL
+                    url: fileURL,
+                    receivedDate: Date(timeIntervalSince1970: receivedDateInterval)
                 )
                 
                 // Load data từ file
@@ -647,7 +652,8 @@ extension MultipeerManager: MCSessionDelegate {
                             size: request.fileSize,
                             type: request.fileType,
                             date: Date(),
-                            url: fileURL
+                            url: fileURL,
+                            receivedDate: Date()
                         )
                         
                         // Thêm vào danh sách file đã nhận

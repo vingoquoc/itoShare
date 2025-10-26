@@ -15,6 +15,32 @@ struct FileItem: Identifiable, Codable {
     var type: String
     var date: Date
     var url: URL?
+    let receivedDate: Date
+    
+    var receivedTimeString: String {
+        let now = Date()
+        let timeDifference = now.timeIntervalSince(receivedDate)
+        
+        // Nếu dưới 1 ngày (86400 giây), hiển thị thời gian tương đối
+        if timeDifference < 86400 {
+            let minutes = Int(timeDifference / 60)
+            let hours = Int(timeDifference / 3600)
+            
+            if minutes < 1 {
+                return "Vừa xong"
+            } else if minutes < 60 {
+                return "\(minutes) phút trước"
+            } else if hours < 24 {
+                return "\(hours) giờ trước"
+            }
+        }
+        
+        // Nếu hơn 1 ngày, hiển thị ngày giờ cụ thể
+        let formatter = DateFormatter()
+        formatter.dateFormat = "dd/MM/yyyy HH:mm"
+        formatter.locale = Locale(identifier: "vi_VN")
+        return formatter.string(from: receivedDate)
+    }
     
     var sizeString: String {
         ByteCountFormatter.string(fromByteCount: size, countStyle: .file)
@@ -42,7 +68,7 @@ struct FileItem: Identifiable, Codable {
     }
     
     enum CodingKeys: String, CodingKey {
-        case name, size, type, date
+        case name, size, type, date, receivedDate
     }
 }
 

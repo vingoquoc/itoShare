@@ -325,7 +325,8 @@ struct ReceivedFilesView: View {
                 .padding(isIPad ? 40 : 20)
                 .listRowBackground(Color.clear)
             } else {
-                ForEach(receivedFiles) { receivedFile in
+                // Sắp xếp file mới nhất lên đầu
+                ForEach(receivedFiles.sorted(by: { $0.fileItem.receivedDate > $1.fileItem.receivedDate })) { receivedFile in
                     ReceivedFileRowView(receivedFile: receivedFile)
                 }
             }
@@ -368,9 +369,19 @@ struct ReceivedFileRowView: View {
                     .font(isIPad ? .body : .caption)
                     .foregroundColor(.secondary)
                 
-                Text(receivedFile.fileItem.sizeString)
-                    .font(isIPad ? .body : .caption)
-                    .foregroundColor(.secondary)
+                HStack(spacing: 8) {
+                    Text(receivedFile.fileItem.sizeString)
+                        .font(isIPad ? .body : .caption)
+                        .foregroundColor(.secondary)
+                    
+                    Text("•")
+                        .font(isIPad ? .body : .caption)
+                        .foregroundColor(.secondary)
+                    
+                    Text(receivedFile.fileItem.receivedTimeString)
+                        .font(isIPad ? .body : .caption)
+                        .foregroundColor(.secondary)
+                }
             }
             
             Spacer()
